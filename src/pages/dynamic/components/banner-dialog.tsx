@@ -1,8 +1,9 @@
-import type { Banner, BannerAsset, BannerPayload } from 'src/types/api';
+import type { Banner, Product, BannerAsset, BannerPayload } from 'src/types/api';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 import Box from '@mui/material/Box';
+import Chip from '@mui/material/Chip';
 import Card from '@mui/material/Card';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
@@ -15,17 +16,26 @@ import TextField from '@mui/material/TextField';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import DialogTitle from '@mui/material/DialogTitle';
+import Autocomplete from '@mui/material/Autocomplete';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import CircularProgress from '@mui/material/CircularProgress';
 import FormControlLabel from '@mui/material/FormControlLabel';
 
+import { getProductsByStore } from 'src/services/products';
 import { createBanner, updateBanner } from 'src/services/banners';
+import { getCategoriesByStore } from 'src/services/categories';
+import { useStoreCode } from 'src/contexts/store-code-context';
 
 import { Iconify } from 'src/components/iconify';
 import { ImageUpload } from 'src/components/image-upload';
 
 import StoreCodeSelector from './store-code-selector';
+
+interface Option {
+  id: string;
+  label: string;
+}
 
 // Where a banner can appear. This was a free-text field, so a placement the
 // app does not read — a typo, or a name invented on the spot — saved happily
@@ -64,13 +74,45 @@ export function BannerDialog({ open, banner, onClose, onSuccess }: BannerDialogP
   const [title, setTitle] = useState('');
   const [sectionName, setSectionName] = useState('');
   const [actionType, setActionType] = useState<'category' | 'product' | 'url' | 'none'>('none');
-  const [actionValue, setActionValue] = useState('');
+  const [actionValue, setActionValue] = useState(''); // URL action only
+  const [actionValues, setActionValues] = useState<string[]>([]); // Category/product actions — one or more
   const [storeCodes, setStoreCodes] = useState<string[]>([]);
   const [isActive, setIsActive] = useState(true);
   const [sequence, setSequence] = useState(0);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [bannerAssets, setBannerAssets] = useState<BannerAsset[]>([]);
+
+  // Category/product pickers for the Action Value field
+  const { storeCode: contextStoreCode } = useStoreCode();
+  const lookupStoreCode = storeCodes[0] || contextStoreCode;
+
+  const [categoryOptions, setCategoryOptions] = useState<Option[]>([]);
+  useEffect(() => {
+    if (!open || actionType !== 'category' || !lookupStoreCode) return;
+    getCategoriesByStore({ store_code: lookupStoreCode, limit: 1000 }).then((res) => {
+      setCategoryOptions((res.data || []).map((c) => ({ id: String(c.idcategory_master), label: c.category_name })));
+    }).catch(() => {});
+  }, [open, actionType, lookupStoreCode]);
+
+  const [productOptions, setProductOptions] = useState<Product[]>([]);
+  const [productSearchLoading, setProductSearchLoading] = useState(false);
+  const searchProducts = useCallback(async (query: string) => {
+    if (!lookupStoreCode) return;
+    try {
+      setProductSearchLoading(true);
+      const response = await getProductsByStore({ store_code: lookupStoreCode, search: query, limit: 20 });
+      if (response.success) {
+        setProductOptions(response.data);
+      }
+    } catch {
+      // Silently fail search
+    } finally {
+      setProductSearchLoading(false);
+    }
+  }, [lookupStoreCode]);
+
+  const categoryOptionLabel = (id: string) => categoryOptions.find((o) => o.id === id)?.label ?? id;
 
   // Load data when editing
   useEffect(() => {
@@ -79,6 +121,16 @@ export function BannerDialog({ open, banner, onClose, onSuccess }: BannerDialogP
       setSectionName(banner.section_name || '');
       setActionType(banner.action?.type || 'none');
       setActionValue(banner.action?.value || '');
+      // Prefer the multi-value array; fall back to wrapping the legacy
+      // single `value` so editing an older banner doesn't lose its link —
+      // it naturally upgrades to the array shape on next save.
+      setActionValues(
+        banner.action?.values?.length
+          ? banner.action.values
+          : banner.action?.value
+            ? [banner.action.value]
+            : []
+      );
       // Combine both store_code and store_codes for backward compatibility
       const codes = banner.store_codes || [];
       if (banner.store_code && !codes.includes(banner.store_code)) {
@@ -112,6 +164,7 @@ export function BannerDialog({ open, banner, onClose, onSuccess }: BannerDialogP
       setSectionName('');
       setActionType('none');
       setActionValue('');
+      setActionValues([]);
       setStoreCodes([]);
       setIsActive(true);
       setSequence(0);
@@ -166,8 +219,12 @@ export function BannerDialog({ open, banner, onClose, onSuccess }: BannerDialogP
         return false;
       }
     }
-    if (actionType !== 'none' && !actionValue.trim()) {
-      setError(`Action value is required when action type is ${actionType}`);
+    if (actionType === 'url' && !actionValue.trim()) {
+      setError('Action value is required when action type is url');
+      return false;
+    }
+    if ((actionType === 'category' || actionType === 'product') && actionValues.length === 0) {
+      setError(`Pick at least one ${actionType} when action type is ${actionType}`);
       return false;
     }
     return true;
@@ -186,14 +243,24 @@ export function BannerDialog({ open, banner, onClose, onSuccess }: BannerDialogP
       mobile: asset.mobile?.trim() || undefined,
     }));
 
+    const action =
+      actionType === 'url'
+        ? { type: actionType, value: actionValue.trim() }
+        : actionType === 'none'
+          ? { type: actionType }
+          : {
+              type: actionType,
+              // `value` stays populated as a single-select fallback for
+              // older app builds that only read that field.
+              value: actionValues[0]?.trim() || undefined,
+              values: actionValues.length > 0 ? actionValues : undefined,
+            };
+
     const payload: BannerPayload = {
       title: title.trim(),
       section_name: sectionName.trim(),
       banner_assets: preparedAssets,
-      action: {
-        type: actionType,
-        value: actionType !== 'none' ? actionValue.trim() : undefined,
-      },
+      action,
       store_codes: storeCodes.length > 0 ? storeCodes : undefined,
       is_active: isActive,
       sequence,
@@ -388,6 +455,7 @@ export function BannerDialog({ open, banner, onClose, onSuccess }: BannerDialogP
               setActionType(e.target.value as 'category' | 'product' | 'url' | 'none');
               if (e.target.value === 'none') {
                 setActionValue('');
+                setActionValues([]);
               }
             }}
             required
@@ -398,21 +466,80 @@ export function BannerDialog({ open, banner, onClose, onSuccess }: BannerDialogP
             <MenuItem value="url">URL</MenuItem>
           </TextField>
 
-          {actionType !== 'none' && (
+          {actionType === 'url' && (
             <TextField
               fullWidth
-              label={`Action Value (${actionType})`}
+              label="Action Value (url)"
               value={actionValue}
               onChange={(e) => setActionValue(e.target.value)}
               required
-              helperText={
-                actionType === 'category'
-                  ? 'Category ID'
-                  : actionType === 'product'
-                    ? 'Product SKU'
-                    : 'Full URL'
-              }
+              helperText="Full URL"
             />
+          )}
+
+          {actionType === 'category' && (
+            <Autocomplete
+              multiple
+              options={categoryOptions.map((o) => o.id)}
+              value={actionValues}
+              onChange={(_e, ids) => setActionValues(ids)}
+              getOptionLabel={categoryOptionLabel}
+              renderTags={(ids, getTagProps) =>
+                ids.map((id, index) => (
+                  <Chip label={categoryOptionLabel(id)} size="small" {...getTagProps({ index })} key={id} />
+                ))
+              }
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Action Value (category)"
+                  required={actionValues.length === 0}
+                  helperText={
+                    lookupStoreCode
+                      ? 'One or more categories — tapping the banner opens them'
+                      : 'Select a store code below to load categories'
+                  }
+                />
+              )}
+            />
+          )}
+
+          {actionType === 'product' && (
+            <Box>
+              <Autocomplete
+                options={productOptions}
+                getOptionLabel={(option) => `${option.p_code} — ${option.product_name}`}
+                loading={productSearchLoading}
+                onInputChange={(_e, value) => { if (value.length >= 2) searchProducts(value); }}
+                onChange={(_e, value) => {
+                  if (value && !actionValues.includes(value.p_code)) setActionValues([...actionValues, value.p_code]);
+                }}
+                value={null}
+                blurOnSelect
+                clearOnBlur
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="Action Value (product)"
+                    placeholder="Type product name or code..."
+                    required={actionValues.length === 0}
+                    helperText="One or more products — tapping the banner opens them"
+                  />
+                )}
+              />
+              {actionValues.length > 0 && (
+                <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap sx={{ mt: 1 }}>
+                  {actionValues.map((code) => (
+                    <Chip
+                      key={code}
+                      label={code}
+                      size="small"
+                      onDelete={() => setActionValues(actionValues.filter((c) => c !== code))}
+                    />
+                  ))}
+                </Stack>
+              )}
+            </Box>
           )}
 
           <StoreCodeSelector

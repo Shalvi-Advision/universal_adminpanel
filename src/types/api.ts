@@ -980,6 +980,9 @@ export interface UserActivity {
 export interface BannerAction {
   type: 'category' | 'product' | 'url' | 'none';
   value?: string;
+  // Multi-select category ids or product codes. `value` is still sent as a
+  // single-select fallback for older app builds that only read that field.
+  values?: string[];
 }
 
 // Banner Asset (for multiple banners per section)
