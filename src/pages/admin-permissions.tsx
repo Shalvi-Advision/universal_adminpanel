@@ -68,12 +68,34 @@ const SECTIONS: { key: PermissionSection; label: string; actions: string[] }[] =
 
 const ALL_ACTIONS = ['view', 'create', 'edit', 'delete'];
 
+// Per-report RBAC under the Reports section — see
+// doc/admin_reports_section_plan.md §4. Deliberately excludes 'procurement'
+// (the pre-existing report), which keeps its own reports.view-only gate so
+// no admin who already has it loses access when this ships.
+const REPORT_ITEMS: { key: string; label: string }[] = [
+  { key: 'registeredCustomers', label: 'Registered Customers' },
+  { key: 'firstOrderTracking', label: 'First Order Tracking' },
+  { key: 'customerOrderTracking', label: 'Order Tracking — Customer-wise' },
+  { key: 'cancelledOrders', label: 'Cancelled Orders' },
+  { key: 'modifiedOrders', label: 'Modified Orders' },
+  { key: 'repeatCustomerRate', label: 'Repeat Customer / Order Rate' },
+  { key: 'outOfStockProducts', label: 'Out of Stock Products' },
+  { key: 'orderDetails', label: 'Order Details' },
+  { key: 'productWiseSale', label: 'Product-wise Sale' },
+  { key: 'dayWiseSales', label: 'Day-wise Sales (All Stores)' },
+  { key: 'monthWiseSales', label: 'Monthly Sales (Month-wise)' },
+  { key: 'storeWiseSales', label: 'Store-wise Sales' },
+];
+
 function buildDefaultPermissions(): UserPermissions {
   const perms: any = {};
   for (const s of SECTIONS) {
     perms[s.key] = {};
     for (const a of s.actions) {
       perms[s.key][a] = false;
+    }
+    if (s.key === 'reports') {
+      perms[s.key].items = {};
     }
   }
   return perms;
@@ -169,6 +191,13 @@ export default function AdminPermissionsPage() {
       for (const a of s.actions) {
         merged[s.key][a] = (existing as any)[s.key]?.[a] ?? (defaults as any)[s.key]?.[a] ?? false;
       }
+      if (s.key === 'reports') {
+        const existingItems = (existing as any).reports?.items || {};
+        merged[s.key].items = {};
+        for (const item of REPORT_ITEMS) {
+          merged[s.key].items[item.key] = existingItems[item.key] ?? false;
+        }
+      }
     }
     setEditPermissions(merged);
     setEditProjectCodes(admin.allowed_project_codes || []);
@@ -197,12 +226,39 @@ export default function AdminPermissionsPage() {
     setSuccess('');
   };
 
+  // Reports-only dialog listing the individual report items — see
+  // doc/admin_reports_section_plan.md §4.
+  const [reportsDialogOpen, setReportsDialogOpen] = useState(false);
+
   const handleToggle = (section: PermissionSection, action: string) => {
+    setEditPermissions((prev) => {
+      const next = !(prev[section] as any)?.[action];
+      const updatedSection: any = { ...prev[section], [action]: next };
+
+      // Rule: turning the Reports section on must never leave zero reports
+      // visible. If nothing is checked yet, default-check the first one —
+      // still editable immediately after in the Manage Reports dialog.
+      if (section === 'reports' && action === 'view' && next) {
+        const items = updatedSection.items || {};
+        const anyChecked = REPORT_ITEMS.some((item) => items[item.key]);
+        if (!anyChecked) {
+          updatedSection.items = { ...items, [REPORT_ITEMS[0].key]: true };
+        }
+      }
+
+      return { ...prev, [section]: updatedSection };
+    });
+  };
+
+  const handleToggleReportItem = (key: string) => {
     setEditPermissions((prev) => ({
       ...prev,
-      [section]: {
-        ...prev[section],
-        [action]: !(prev[section] as any)?.[action],
+      reports: {
+        ...prev.reports,
+        items: {
+          ...prev.reports?.items,
+          [key]: !prev.reports?.items?.[key],
+        },
       },
     }));
   };
@@ -653,6 +709,7 @@ export default function AdminPermissionsPage() {
                     </TableCell>
                   ))}
                   <TableCell align="center" sx={{ fontWeight: 'bold' }}>All</TableCell>
+                  <TableCell align="center" sx={{ fontWeight: 'bold' }}>Reports</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -688,6 +745,22 @@ export default function AdminPermissionsPage() {
                         color="primary"
                       />
                     </TableCell>
+                    <TableCell align="center">
+                      {section.key === 'reports' ? (
+                        <IconButton
+                          size="small"
+                          onClick={() => setReportsDialogOpen(true)}
+                          disabled={!editPermissions.reports?.view}
+                          title="Manage individual reports"
+                        >
+                          <Iconify icon={'solar:list-check-bold-duotone' as any} />
+                        </IconButton>
+                      ) : (
+                        <Typography variant="caption" sx={{ color: 'text.disabled' }}>
+                          —
+                        </Typography>
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -697,6 +770,39 @@ export default function AdminPermissionsPage() {
             <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
             <Button variant="contained" onClick={handleSave} disabled={saving}>
               {saving ? 'Saving...' : dialogMode === 'create' ? 'Create Admin' : 'Save Changes'}
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* Manage Reports dialog — per-report visibility under the Reports
+            section. Edits the same editPermissions.reports.items object the
+            main dialog's Save button already sends; no separate API call. */}
+        <Dialog open={reportsDialogOpen} onClose={() => setReportsDialogOpen(false)} maxWidth="xs" fullWidth>
+          <DialogTitle>Manage Reports</DialogTitle>
+          <DialogContent dividers>
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>
+              Choose which individual reports this admin can see. Only takes effect while the
+              Reports section&apos;s View switch is on.
+            </Typography>
+            <Stack spacing={0.5}>
+              {REPORT_ITEMS.map((item) => (
+                <FormControlLabel
+                  key={item.key}
+                  control={
+                    <Switch
+                      size="small"
+                      checked={editPermissions.reports?.items?.[item.key] ?? false}
+                      onChange={() => handleToggleReportItem(item.key)}
+                    />
+                  }
+                  label={item.label}
+                />
+              ))}
+            </Stack>
+          </DialogContent>
+          <DialogActions>
+            <Button variant="contained" onClick={() => setReportsDialogOpen(false)}>
+              Done
             </Button>
           </DialogActions>
         </Dialog>

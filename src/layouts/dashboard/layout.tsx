@@ -50,7 +50,7 @@ export function DashboardLayout({
   layoutQuery = 'lg',
 }: DashboardLayoutProps) {
   const theme = useTheme();
-  const { canAccessSection, isSuperAdmin, hasImageCdnAccess } = usePermissions();
+  const { canAccessSection, canAccessReport, isSuperAdmin, hasImageCdnAccess } = usePermissions();
 
   const filteredNavData = useMemo(() => {
     // Recursive: a superAdminOnly or permission-gated entry nested under a
@@ -61,13 +61,17 @@ export function DashboardLayout({
         .filter((item) => {
           if (item.superAdminOnly) return isSuperAdmin;
           if (item.imageCdnAccessOnly) return hasImageCdnAccess;
+          // Per-report gate (Reports section children) — checked before the
+          // parent's permissionSection so each report can be shown/hidden
+          // independently; canAccessReport already re-checks 'reports.view'.
+          if (item.reportKey) return canAccessReport(item.reportKey);
           if (item.permissionSection) return canAccessSection(item.permissionSection);
           return true;
         })
         .map((item) => (item.children ? { ...item, children: filter(item.children) } : item));
 
     return filter(navData);
-  }, [canAccessSection, isSuperAdmin, hasImageCdnAccess]);
+  }, [canAccessSection, canAccessReport, isSuperAdmin, hasImageCdnAccess]);
 
   const { value: open, onFalse: onClose, onTrue: onOpen } = useBoolean();
 
