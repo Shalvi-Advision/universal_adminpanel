@@ -16,6 +16,11 @@ interface PermissionsContextType {
   hasImageCdnAccess: boolean;
   hasPermission: (section: PermissionSection, action: PermissionAction) => boolean;
   canAccessSection: (section: PermissionSection) => boolean;
+  // Per-report RBAC, layered on top of canAccessSection('reports') — see
+  // doc/admin_reports_section_plan.md §4. True only when BOTH the whole
+  // Reports section is visible to this admin AND this specific report key
+  // has been granted to them.
+  canAccessReport: (reportKey: string) => boolean;
 }
 
 const PermissionsContext = createContext<PermissionsContextType>({
@@ -24,6 +29,7 @@ const PermissionsContext = createContext<PermissionsContextType>({
   hasImageCdnAccess: false,
   hasPermission: () => false,
   canAccessSection: () => false,
+  canAccessReport: () => false,
 });
 
 export const usePermissions = () => {
@@ -57,9 +63,25 @@ export function PermissionsProvider({ children }: PermissionsProviderProps) {
     [hasPermission]
   );
 
+  const canAccessReport = useCallback(
+    (reportKey: string): boolean => {
+      if (isSuperAdmin) return true;
+      if (!hasPermission('reports', 'view')) return false;
+      return permissions.reports?.items?.[reportKey] === true;
+    },
+    [isSuperAdmin, hasPermission, permissions]
+  );
+
   const value = useMemo(
-    () => ({ permissions, isSuperAdmin, hasImageCdnAccess, hasPermission, canAccessSection }),
-    [permissions, isSuperAdmin, hasImageCdnAccess, hasPermission, canAccessSection]
+    () => ({
+      permissions,
+      isSuperAdmin,
+      hasImageCdnAccess,
+      hasPermission,
+      canAccessSection,
+      canAccessReport,
+    }),
+    [permissions, isSuperAdmin, hasImageCdnAccess, hasPermission, canAccessSection, canAccessReport]
   );
 
   return <PermissionsContext.Provider value={value}>{children}</PermissionsContext.Provider>;

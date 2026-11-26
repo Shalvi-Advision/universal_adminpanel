@@ -20,6 +20,7 @@ import TableContainer from '@mui/material/TableContainer';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { CONFIG } from 'src/config-global';
+import { buildCsv, downloadCsv } from 'src/utils/csv';
 import { getProcurementReport } from 'src/services/reports';
 
 import { Iconify } from 'src/components/iconify';
@@ -87,36 +88,6 @@ const printStyles = (
   />
 );
 
-// Quotes every field so a product name with a comma in it (there are plenty
-// — "Kantoli (Whole Vegetables)") can't be mistaken for a column break, and
-// escapes literal quotes the way CSV requires.
-const csvCell = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
-
-const buildCsv = (rows: ProcurementReportRow[]) => {
-  const header = ['Sr No.', 'P-Code', 'Product Name', 'Pack Size', 'Ordered Qty', 'Total Required Qty'];
-  const lines = [
-    header.map(csvCell).join(','),
-    ...rows.map((row) =>
-      [row.sr_no, row.p_code, row.product_name, row.pack_size, row.ordered_qty, row.total_required_qty]
-        .map(csvCell)
-        .join(',')
-    ),
-  ];
-  return lines.join('\r\n');
-};
-
-const downloadCsv = (csv: string, filename: string) => {
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-};
-
 export default function Page() {
   const [date, setDate] = useState(todayIso());
   const [rows, setRows] = useState<ProcurementReportRow[]>([]);
@@ -147,7 +118,19 @@ export default function Page() {
   }, [fetchReport]);
 
   const handleDownloadCsv = () => {
-    downloadCsv(buildCsv(rows), `Item_procurement_data_${date.replace(/-/g, '')}.csv`);
+    const header = ['Sr No.', 'P-Code', 'Product Name', 'Pack Size', 'Ordered Qty', 'Total Required Qty'];
+    const csv = buildCsv(
+      header,
+      rows.map((row) => [
+        row.sr_no,
+        row.p_code,
+        row.product_name,
+        row.pack_size,
+        row.ordered_qty,
+        row.total_required_qty,
+      ])
+    );
+    downloadCsv(csv, `Item_procurement_data_${date.replace(/-/g, '')}.csv`);
   };
 
   const handleExportPdf = () => window.print();

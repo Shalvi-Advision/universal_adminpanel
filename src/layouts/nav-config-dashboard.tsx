@@ -18,6 +18,12 @@ export type NavItem = {
   superAdminOnly?: boolean;
   // Separate from superAdminOnly on purpose — see permissions-context.tsx.
   imageCdnAccessOnly?: boolean;
+  // Per-report RBAC (doc/admin_reports_section_plan.md §4). When set, this
+  // child's visibility is decided by canAccessReport(reportKey) instead of
+  // the parent's permissionSection — lets a superadmin show/hide individual
+  // reports under the Reports section, one child at a time. Children without
+  // this (e.g. Procurement) keep falling through to the default `true`.
+  reportKey?: string;
 };
 
 export const navData: NavItem[] = [
@@ -67,6 +73,78 @@ export const navData: NavItem[] = [
         title: 'Procurement',
         path: '/reports/procurement',
         icon: iconify('solar:cart-check-bold-duotone'),
+      },
+      {
+        title: 'Registered Customers',
+        path: '/reports/registered-customers',
+        icon: iconify('solar:users-group-rounded-bold-duotone'),
+        reportKey: 'registeredCustomers',
+      },
+      {
+        title: 'First Order Tracking',
+        path: '/reports/first-order-tracking',
+        icon: iconify('solar:flag-bold-duotone'),
+        reportKey: 'firstOrderTracking',
+      },
+      {
+        title: 'Order Tracking — Customer-wise',
+        path: '/reports/customer-order-tracking',
+        icon: iconify('solar:route-bold-duotone'),
+        reportKey: 'customerOrderTracking',
+      },
+      {
+        title: 'Cancelled Orders',
+        path: '/reports/cancelled-orders',
+        icon: iconify('solar:close-circle-bold-duotone'),
+        reportKey: 'cancelledOrders',
+      },
+      {
+        title: 'Modified Orders',
+        path: '/reports/modified-orders',
+        icon: iconify('solar:pen-bold-duotone'),
+        reportKey: 'modifiedOrders',
+      },
+      {
+        title: 'Repeat Customer / Order Rate',
+        path: '/reports/repeat-customer-rate',
+        icon: iconify('solar:refresh-circle-bold-duotone'),
+        reportKey: 'repeatCustomerRate',
+      },
+      {
+        title: 'Out of Stock Products',
+        path: '/reports/out-of-stock-products',
+        icon: iconify('solar:box-minimalistic-bold-duotone'),
+        reportKey: 'outOfStockProducts',
+      },
+      {
+        title: 'Order Details',
+        path: '/reports/order-details',
+        icon: iconify('solar:document-text-bold-duotone'),
+        reportKey: 'orderDetails',
+      },
+      {
+        title: 'Product-wise Sale',
+        path: '/reports/product-wise-sale',
+        icon: iconify('solar:chart-square-bold-duotone'),
+        reportKey: 'productWiseSale',
+      },
+      {
+        title: 'Day-wise Sales',
+        path: '/reports/day-wise-sales',
+        icon: iconify('solar:calendar-bold-duotone'),
+        reportKey: 'dayWiseSales',
+      },
+      {
+        title: 'Month-wise Sales',
+        path: '/reports/month-wise-sales',
+        icon: iconify('solar:calendar-mark-bold-duotone'),
+        reportKey: 'monthWiseSales',
+      },
+      {
+        title: 'Store-wise Sales',
+        path: '/reports/store-wise-sales',
+        icon: iconify('solar:shop-bold-duotone'),
+        reportKey: 'storeWiseSales',
       },
     ],
   },

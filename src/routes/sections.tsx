@@ -7,7 +7,13 @@ import { varAlpha } from 'minimal-shared/utils';
 import Box from '@mui/material/Box';
 import LinearProgress, { linearProgressClasses } from '@mui/material/LinearProgress';
 
-import { ImageCdnGuard, ProtectedRoute, PermissionGuard, SuperAdminGuard } from 'src/routes/components';
+import {
+  ReportGuard,
+  ImageCdnGuard,
+  ProtectedRoute,
+  PermissionGuard,
+  SuperAdminGuard,
+} from 'src/routes/components';
 
 import { lazyWithRetry } from 'src/utils/lazy-with-retry';
 
@@ -40,6 +46,38 @@ export const OutletDeliverySlotsPage = lazyWithRetry(
 );
 export const OutletDeliveryFeesPage = lazyWithRetry(() => import('src/pages/outlet/delivery-fees'));
 export const ReportsProcurementPage = lazyWithRetry(() => import('src/pages/reports/procurement'));
+export const ReportsRegisteredCustomersPage = lazyWithRetry(
+  () => import('src/pages/reports/registered-customers')
+);
+export const ReportsFirstOrderTrackingPage = lazyWithRetry(
+  () => import('src/pages/reports/first-order-tracking')
+);
+export const ReportsCustomerOrderTrackingPage = lazyWithRetry(
+  () => import('src/pages/reports/customer-order-tracking')
+);
+export const ReportsCancelledOrdersPage = lazyWithRetry(
+  () => import('src/pages/reports/cancelled-orders')
+);
+export const ReportsModifiedOrdersPage = lazyWithRetry(
+  () => import('src/pages/reports/modified-orders')
+);
+export const ReportsRepeatCustomerRatePage = lazyWithRetry(
+  () => import('src/pages/reports/repeat-customer-rate')
+);
+export const ReportsOutOfStockProductsPage = lazyWithRetry(
+  () => import('src/pages/reports/out-of-stock-products')
+);
+export const ReportsOrderDetailsPage = lazyWithRetry(() => import('src/pages/reports/order-details'));
+export const ReportsProductWiseSalePage = lazyWithRetry(
+  () => import('src/pages/reports/product-wise-sale')
+);
+export const ReportsDayWiseSalesPage = lazyWithRetry(() => import('src/pages/reports/day-wise-sales'));
+export const ReportsMonthWiseSalesPage = lazyWithRetry(
+  () => import('src/pages/reports/month-wise-sales')
+);
+export const ReportsStoreWiseSalesPage = lazyWithRetry(
+  () => import('src/pages/reports/store-wise-sales')
+);
 export const LoyaltyDashboardPage = lazyWithRetry(() => import('src/pages/loyalty/dashboard'));
 export const LoyaltyRulesPage = lazyWithRetry(() => import('src/pages/loyalty/rules'));
 export const LoyaltyRewardsPage = lazyWithRetry(() => import('src/pages/loyalty/rewards'));
@@ -255,6 +293,102 @@ export const routesSection: RouteObject[] = [
           <PermissionGuard section="reports">
             <ReportsProcurementPage />
           </PermissionGuard>
+        ),
+      },
+      {
+        path: 'reports/registered-customers',
+        element: (
+          <ReportGuard reportKey="registeredCustomers">
+            <ReportsRegisteredCustomersPage />
+          </ReportGuard>
+        ),
+      },
+      {
+        path: 'reports/first-order-tracking',
+        element: (
+          <ReportGuard reportKey="firstOrderTracking">
+            <ReportsFirstOrderTrackingPage />
+          </ReportGuard>
+        ),
+      },
+      {
+        path: 'reports/customer-order-tracking',
+        element: (
+          <ReportGuard reportKey="customerOrderTracking">
+            <ReportsCustomerOrderTrackingPage />
+          </ReportGuard>
+        ),
+      },
+      {
+        path: 'reports/cancelled-orders',
+        element: (
+          <ReportGuard reportKey="cancelledOrders">
+            <ReportsCancelledOrdersPage />
+          </ReportGuard>
+        ),
+      },
+      {
+        path: 'reports/modified-orders',
+        element: (
+          <ReportGuard reportKey="modifiedOrders">
+            <ReportsModifiedOrdersPage />
+          </ReportGuard>
+        ),
+      },
+      {
+        path: 'reports/repeat-customer-rate',
+        element: (
+          <ReportGuard reportKey="repeatCustomerRate">
+            <ReportsRepeatCustomerRatePage />
+          </ReportGuard>
+        ),
+      },
+      {
+        path: 'reports/out-of-stock-products',
+        element: (
+          <ReportGuard reportKey="outOfStockProducts">
+            <ReportsOutOfStockProductsPage />
+          </ReportGuard>
+        ),
+      },
+      {
+        path: 'reports/order-details',
+        element: (
+          <ReportGuard reportKey="orderDetails">
+            <ReportsOrderDetailsPage />
+          </ReportGuard>
+        ),
+      },
+      {
+        path: 'reports/product-wise-sale',
+        element: (
+          <ReportGuard reportKey="productWiseSale">
+            <ReportsProductWiseSalePage />
+          </ReportGuard>
+        ),
+      },
+      {
+        path: 'reports/day-wise-sales',
+        element: (
+          <ReportGuard reportKey="dayWiseSales">
+            <ReportsDayWiseSalesPage />
+          </ReportGuard>
+        ),
+      },
+      {
+        path: 'reports/month-wise-sales',
+        element: (
+          <ReportGuard reportKey="monthWiseSales">
+            <ReportsMonthWiseSalesPage />
+          </ReportGuard>
+        ),
+      },
+      {
+        path: 'reports/store-wise-sales',
+        element: (
+          <ReportGuard reportKey="storeWiseSales">
+            <ReportsStoreWiseSalesPage />
+          </ReportGuard>
         ),
       },
       {
