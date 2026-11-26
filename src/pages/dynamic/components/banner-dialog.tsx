@@ -23,9 +23,9 @@ import CircularProgress from '@mui/material/CircularProgress';
 import FormControlLabel from '@mui/material/FormControlLabel';
 
 import { getProductsByStore } from 'src/services/products';
-import { createBanner, updateBanner } from 'src/services/banners';
 import { getCategoriesByStore } from 'src/services/categories';
 import { useStoreCode } from 'src/contexts/store-code-context';
+import { createBanner, updateBanner } from 'src/services/banners';
 
 import { Iconify } from 'src/components/iconify';
 import { ImageUpload } from 'src/components/image-upload';
