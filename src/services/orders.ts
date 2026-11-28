@@ -309,6 +309,7 @@ export interface OrdersQueryParams {
     endDate?: string;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
+    storeCode?: string;
 }
 
 // Get all orders with filtering and pagination
@@ -326,6 +327,7 @@ export async function getOrders(
     if (params.endDate) queryParams.append('endDate', params.endDate);
     if (params.sortBy) queryParams.append('sortBy', params.sortBy);
     if (params.sortOrder) queryParams.append('sortOrder', params.sortOrder);
+    if (params.storeCode) queryParams.append('store_code', params.storeCode);
 
     const queryString = queryParams.toString();
     const url = `/api/admin/orders${queryString ? `?${queryString}` : ''}`;
@@ -406,6 +408,7 @@ export async function getOrderStatusCounts(params: {
     search?: string;
     startDate?: string;
     endDate?: string;
+    storeCode?: string;
 } = {}): Promise<
     ApiResponse<{ total: number; counts: Record<OrderStatus, number> }> & { meta: OrderStatusMeta }
 > {
@@ -413,6 +416,7 @@ export async function getOrderStatusCounts(params: {
     if (params.search) queryParams.append('search', params.search);
     if (params.startDate) queryParams.append('startDate', params.startDate);
     if (params.endDate) queryParams.append('endDate', params.endDate);
+    if (params.storeCode) queryParams.append('store_code', params.storeCode);
 
     const queryString = queryParams.toString();
     return apiClient.get<
