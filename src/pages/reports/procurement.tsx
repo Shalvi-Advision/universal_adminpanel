@@ -19,8 +19,9 @@ import GlobalStyles from '@mui/material/GlobalStyles';
 import TableContainer from '@mui/material/TableContainer';
 import CircularProgress from '@mui/material/CircularProgress';
 
-import { CONFIG } from 'src/config-global';
 import { buildCsv, downloadCsv } from 'src/utils/csv';
+
+import { CONFIG } from 'src/config-global';
 import { getProcurementReport } from 'src/services/reports';
 
 import { Iconify } from 'src/components/iconify';
