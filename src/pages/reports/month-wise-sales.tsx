@@ -18,9 +18,10 @@ import Typography from '@mui/material/Typography';
 import TableContainer from '@mui/material/TableContainer';
 import CircularProgress from '@mui/material/CircularProgress';
 
-import { CONFIG } from 'src/config-global';
-import { buildCsv, downloadCsv } from 'src/utils/csv';
 import { todayIso } from 'src/utils/date-range';
+import { buildCsv, downloadCsv } from 'src/utils/csv';
+
+import { CONFIG } from 'src/config-global';
 import { getMonthWiseSalesReport } from 'src/services/reports';
 
 import { Iconify } from 'src/components/iconify';
