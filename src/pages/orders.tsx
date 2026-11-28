@@ -32,6 +32,7 @@ import TablePagination from '@mui/material/TablePagination';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { CONFIG } from 'src/config-global';
+import { useStoreCode } from 'src/contexts/store-code-context';
 import { usePermissions } from 'src/contexts/permissions-context';
 import {
     getOrders,
@@ -81,6 +82,12 @@ export default function OrdersPage() {
     // deliberately its own flag rather than reusing canEditOrders.
     const canEditOrderStatus = canEditOrders && isSuperAdmin;
 
+    // Same global "which store am I focused on" selection the Ecommerce nav
+    // exposes (sidebar when Ecommerce is expanded) — reused here rather than
+    // a page-local filter so picking a store anywhere in the panel scopes
+    // Orders too, instead of only the catalog pages that already used it.
+    const { storeCode, setStoreCode, storeCodes } = useStoreCode();
+
     const [orders, setOrders] = useState<Order[]>([]);
     const [counts, setCounts] = useState<StatusCounts>(EMPTY_COUNTS);
     // Whether this tenant's fulfillment is ERP/SAP-integrated — controls
@@ -127,6 +134,7 @@ export default function OrdersPage() {
                 paymentStatus: paymentStatusFilter || undefined,
                 sortBy: 'order_placed_at',
                 sortOrder: 'desc',
+                storeCode: storeCode || undefined,
             };
 
             const response = await getOrders(params);
@@ -140,11 +148,14 @@ export default function OrdersPage() {
         } finally {
             setLoading(false);
         }
-    }, [page, rowsPerPage, search, statusFilter, paymentStatusFilter]);
+    }, [page, rowsPerPage, search, statusFilter, paymentStatusFilter, storeCode]);
 
     const fetchCounts = useCallback(async () => {
         try {
-            const response = await getOrderStatusCounts({ search: search || undefined });
+            const response = await getOrderStatusCounts({
+                search: search || undefined,
+                storeCode: storeCode || undefined,
+            });
             if (response.success) {
                 setCounts({ ...EMPTY_COUNTS, ...response.data.counts });
                 setIsErpIntegrated(response.meta?.erp_integrated ?? false);
@@ -153,7 +164,7 @@ export default function OrdersPage() {
             // A failed badge count must not blank out the table.
             setCounts(EMPTY_COUNTS);
         }
-    }, [search]);
+    }, [search, storeCode]);
 
     useEffect(() => {
         fetchOrders();
@@ -204,6 +215,11 @@ export default function OrdersPage() {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const handlePaymentStatusFilterChange = (event: any) => {
         setPaymentStatusFilter(event.target.value);
+        setPage(0);
+    };
+
+    const handleStoreCodeFilterChange = (event: any) => {
+        setStoreCode(event.target.value === '' ? null : event.target.value);
         setPage(0);
     };
 
@@ -478,6 +494,27 @@ export default function OrdersPage() {
                                 onChange={handleSearch}
                                 sx={{ minWidth: 280 }}
                             />
+
+                            {storeCodes.length > 0 && (
+                                <FormControl size="small" sx={{ minWidth: 200 }}>
+                                    <InputLabel id="order-filter-store-label">Store</InputLabel>
+                                    <Select
+                                        labelId="order-filter-store-label"
+                                        value={storeCode || ''}
+                                        label="Store"
+                                        onChange={handleStoreCodeFilterChange}
+                                    >
+                                        <MenuItem value="">
+                                            <em>All Stores</em>
+                                        </MenuItem>
+                                        {storeCodes.map((store) => (
+                                            <MenuItem key={store.store_code} value={store.store_code}>
+                                                {store.store_code} - {store.store_name}
+                                            </MenuItem>
+                                        ))}
+                                    </Select>
+                                </FormControl>
+                            )}
 
                             {/* Payment Status filter — commented out for now, not removed.
                                 paymentStatusFilter/handlePaymentStatusFilterChange/PAYMENT_STATUSES
