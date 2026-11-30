@@ -361,4 +361,10 @@ export const navData: NavItem[] = [
     icon: iconify('solar:gallery-wide-bold-duotone'),
     imageCdnAccessOnly: true,
   },
+  {
+    title: 'Activity Logs',
+    path: '/activity-logs',
+    icon: iconify('solar:history-bold-duotone'),
+    superAdminOnly: true,
+  },
 ];

@@ -113,6 +113,7 @@ export const ContentScreenPage = lazyWithRetry(() => import('src/pages/screens/c
 export const AppConfigPage = lazyWithRetry(() => import('src/pages/app-config'));
 export const IntegrationsPage = lazyWithRetry(() => import('src/pages/integrations'));
 export const ImageCdnPage = lazyWithRetry(() => import('src/pages/image-cdn'));
+export const ActivityLogsPage = lazyWithRetry(() => import('src/pages/activity-logs'));
 export const DigitalCartPage = lazyWithRetry(() => import('src/pages/digital-cart'));
 export const DigitalCartUiPage = lazyWithRetry(() => import('src/pages/digital-cart-ui'));
 export const PromoPagePage = lazyWithRetry(() => import('src/pages/promo-page'));
@@ -625,6 +626,14 @@ export const routesSection: RouteObject[] = [
           <ImageCdnGuard>
             <ImageCdnPage />
           </ImageCdnGuard>
+        ),
+      },
+      {
+        path: 'activity-logs',
+        element: (
+          <SuperAdminGuard>
+            <ActivityLogsPage />
+          </SuperAdminGuard>
         ),
       },
     ],
