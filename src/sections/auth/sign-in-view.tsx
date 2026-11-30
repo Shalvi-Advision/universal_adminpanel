@@ -24,7 +24,15 @@ export function SignInView() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
+  // Read-once: a tab that just got logged out by single-session enforcement
+  // (src/utils/api-client.ts, code SESSION_SUPERSEDED) leaves this behind
+  // before redirecting here. Cleared immediately so it never reappears on a
+  // later, unrelated visit to this page.
+  const [errorMessage, setErrorMessage] = useState(() => {
+    const flash = sessionStorage.getItem('authFlashMessage');
+    if (flash) sessionStorage.removeItem('authFlashMessage');
+    return flash || '';
+  });
 
   const handleMobileChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {

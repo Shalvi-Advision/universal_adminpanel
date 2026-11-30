@@ -75,6 +75,15 @@ async function apiFetch<T>(
 
     // Handle 401 Unauthorized - auto logout
     if (response.status === 401) {
+      // Single-session enforcement (backend: middleware/auth.js#protect) —
+      // leave a flash message sign-in-view.tsx shows once, so a tab that
+      // just got logged out this way says why instead of bouncing silently.
+      if (data?.code === 'SESSION_SUPERSEDED') {
+        sessionStorage.setItem(
+          'authFlashMessage',
+          'You were signed out because this account signed in from another tab or device.'
+        );
+      }
       clearAuthData();
       // Redirect to sign-in page
       window.location.href = '/sign-in';
