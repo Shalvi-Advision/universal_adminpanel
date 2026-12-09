@@ -118,6 +118,7 @@ export const DigitalCartPage = lazyWithRetry(() => import('src/pages/digital-car
 export const DigitalCartUiPage = lazyWithRetry(() => import('src/pages/digital-cart-ui'));
 export const PromoPagePage = lazyWithRetry(() => import('src/pages/promo-page'));
 export const PublicPromoPage = lazyWithRetry(() => import('src/pages/public-promo-page'));
+export const PublicDeleteAccountPage = lazyWithRetry(() => import('src/pages/public-delete-account'));
 export const Page404 = lazyWithRetry(() => import('src/pages/page-not-found'));
 
 const renderFallback = () => (
@@ -641,6 +642,13 @@ export const routesSection: RouteObject[] = [
   {
     path: '404',
     element: <Page404 />,
+  },
+  // Public, unauthenticated account-deletion info page (Google Play Data
+  // Safety requirement) — must come before the ':projectCode' catch-all
+  // below so 'delete-account' isn't swallowed as a project code.
+  {
+    path: 'delete-account/:projectCode',
+    element: <PublicDeleteAccountPage />,
   },
   // Public, unauthenticated promo/download landing page — must stay a
   // top-level sibling (not inside ProtectedRoute/DashboardLayout/AuthLayout)
