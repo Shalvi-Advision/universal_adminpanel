@@ -25,6 +25,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import TableContainer from '@mui/material/TableContainer';
+import TablePagination from '@mui/material/TablePagination';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { CONFIG } from 'src/config-global';
@@ -50,6 +51,13 @@ export default function Page() {
   const [error, setError] = useState<string>('');
   const [success, setSuccess] = useState<string>('');
 
+  // Pagination - the list routinely runs into the thousands, so the API's
+  // own page/limit must be used rather than fetching one large page.
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(20);
+  const [totalCount, setTotalCount] = useState(0);
+  const [search, setSearch] = useState('');
+
   // Role change dialog
   const [roleDialogOpen, setRoleDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -72,20 +80,39 @@ export default function Page() {
     try {
       setLoading(true);
       setError('');
-      const response = await getAllUsers({ page: 1, limit: 100 });
+      const response = await getAllUsers({
+        page: page + 1,
+        limit: rowsPerPage,
+        search: search || undefined,
+      });
       if (response.success) {
         setUsers(response.data);
+        setTotalCount(response.pagination.total);
       }
     } catch (err: any) {
       setError(err.message || 'Failed to load users');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page, rowsPerPage, search]);
 
   useEffect(() => {
     fetchUsers();
   }, [fetchUsers]);
+
+  const handleChangePage = (_event: unknown, newPage: number) => {
+    setPage(newPage);
+  };
+
+  const handleChangeRowsPerPage = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  };
+
+  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setSearch(event.target.value);
+    setPage(0);
+  };
 
   const handleOpenRoleDialog = (user: User) => {
     setSelectedUser(user);
@@ -203,6 +230,14 @@ export default function Page() {
       <Container maxWidth="lg" sx={{ py: 4 }}>
         <Stack spacing={3}>
           <Typography variant="h4">Users</Typography>
+
+          <TextField
+            placeholder="Search by name, mobile, or email"
+            value={search}
+            onChange={handleSearchChange}
+            size="small"
+            sx={{ maxWidth: 360 }}
+          />
 
           {error && (
             <Alert severity="error" onClose={() => setError('')}>
@@ -392,6 +427,15 @@ export default function Page() {
                 </Table>
               </TableContainer>
             </Scrollbar>
+            <TablePagination
+              component="div"
+              count={totalCount}
+              page={page}
+              onPageChange={handleChangePage}
+              rowsPerPage={rowsPerPage}
+              onRowsPerPageChange={handleChangeRowsPerPage}
+              rowsPerPageOptions={[20, 50, 100]}
+            />
           </Card>
         </Stack>
 
