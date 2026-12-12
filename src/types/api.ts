@@ -889,6 +889,9 @@ export interface DashboardOverview {
     newThisMonth: number;
     newLastMonth: number;
     growth: number;
+    withOrders: number;
+    active: number;
+    activeDays: number;
   };
   products: {
     total: number;
