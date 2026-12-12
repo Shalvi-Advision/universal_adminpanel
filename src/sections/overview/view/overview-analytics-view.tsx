@@ -315,12 +315,36 @@ export function OverviewAnalyticsView() {
 
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
           <StatCard
-            title="Total Users"
+            title="Signed Up"
             value={overview.users.total}
             subtitle={`New this month: ${overview.users.newThisMonth}`}
             icon="solar:check-circle-bold"
             gradient="linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)"
             iconBg="linear-gradient(135deg, #00f2fe 0%, #4facfe 100%)"
+          />
+        </Grid>
+      </Grid>
+
+      {/* Signed up vs. actually ordered vs. recently ordered are three
+          different populations — a registered account may never buy
+          anything, so these are shown side by side rather than folded
+          into one "Total Users" number. */}
+      <Grid container spacing={3} sx={{ mb: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+          <MiniStatCard
+            title="Ordered At Least Once"
+            value={overview.users.withOrders}
+            icon="solar:bag-check-bold"
+            color="#9C27B0"
+          />
+        </Grid>
+
+        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+          <MiniStatCard
+            title={`Active (Last ${overview.users.activeDays} Days)`}
+            value={overview.users.active}
+            icon="solar:fire-bold"
+            color="#FF5722"
           />
         </Grid>
       </Grid>
