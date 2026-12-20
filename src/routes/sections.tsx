@@ -292,9 +292,9 @@ export const routesSection: RouteObject[] = [
       {
         path: 'reports/procurement',
         element: (
-          <PermissionGuard section="reports">
+          <ReportGuard reportKey="procurement">
             <ReportsProcurementPage />
-          </PermissionGuard>
+          </ReportGuard>
         ),
       },
       {

@@ -21,8 +21,7 @@ export type NavItem = {
   // Per-report RBAC (doc/admin_reports_section_plan.md §4). When set, this
   // child's visibility is decided by canAccessReport(reportKey) instead of
   // the parent's permissionSection — lets a superadmin show/hide individual
-  // reports under the Reports section, one child at a time. Children without
-  // this (e.g. Procurement) keep falling through to the default `true`.
+  // reports under the Reports section, one child at a time.
   reportKey?: string;
 };
 
@@ -73,6 +72,7 @@ export const navData: NavItem[] = [
         title: 'Procurement',
         path: '/reports/procurement',
         icon: iconify('solar:cart-check-bold-duotone'),
+        reportKey: 'procurement',
       },
       {
         title: 'Registered Customers',

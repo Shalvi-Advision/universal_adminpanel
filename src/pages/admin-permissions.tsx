@@ -69,10 +69,9 @@ const SECTIONS: { key: PermissionSection; label: string; actions: string[] }[] =
 const ALL_ACTIONS = ['view', 'create', 'edit', 'delete'];
 
 // Per-report RBAC under the Reports section — see
-// doc/admin_reports_section_plan.md §4. Deliberately excludes 'procurement'
-// (the pre-existing report), which keeps its own reports.view-only gate so
-// no admin who already has it loses access when this ships.
+// doc/admin_reports_section_plan.md §4.
 const REPORT_ITEMS: { key: string; label: string }[] = [
+  { key: 'procurement', label: 'Procurement Report' },
   { key: 'registeredCustomers', label: 'Registered Customers' },
   { key: 'firstOrderTracking', label: 'First Order Tracking' },
   { key: 'customerOrderTracking', label: 'Order Tracking — Customer-wise' },
@@ -95,7 +94,7 @@ function buildDefaultPermissions(): UserPermissions {
       perms[s.key][a] = false;
     }
     if (s.key === 'reports') {
-      perms[s.key].items = {};
+      perms[s.key].items = { procurement: true };
     }
   }
   return perms;
@@ -195,7 +194,9 @@ export default function AdminPermissionsPage() {
         const existingItems = (existing as any).reports?.items || {};
         merged[s.key].items = {};
         for (const item of REPORT_ITEMS) {
-          merged[s.key].items[item.key] = existingItems[item.key] ?? false;
+          // procurement defaults true (not false) if unset, matching the
+          // backend schema default — see models/User.js.
+          merged[s.key].items[item.key] = existingItems[item.key] ?? (item.key === 'procurement');
         }
       }
     }
