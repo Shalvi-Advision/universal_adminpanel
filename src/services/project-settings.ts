@@ -132,3 +132,65 @@ export async function updateSecrets(
     secrets
   );
 }
+
+// ----------------------------------------------------------------------
+// Product CSV mapping. Lets a super admin point the product-master CSV
+// sync (desktop app + this panel's own Bulk Update dialog) at a
+// differently-shaped ERP export, instead of a code change. Mirrors
+// DEFAULT_CSV_MAPPING / MAPPING_TARGET_FIELDS / MAPPING_TRANSFORMS in the
+// backend's routes/admin/products.js.
+
+export type CsvMappingTransform = 'direct' | 'prefix' | 'split_then_extract';
+
+export interface CsvMappingFieldDef {
+  transform: CsvMappingTransform;
+  column: string;
+  // 'prefix' only: constant string prepended to the column's value.
+  prefix?: string;
+  // 'split_then_extract' only: split at the LAST occurrence of this
+  // character before extracting the number + unit. Empty = no split, use
+  // the whole cell (e.g. today's "700ML").
+  delimiter?: string;
+}
+
+export type CsvMappingTargetField =
+  | 'p_code'
+  | 'product_name'
+  | 'barcode'
+  | 'brand_name'
+  | 'store_code'
+  | 'our_price'
+  | 'product_mrp'
+  | 'store_quantity'
+  | 'pcode_status'
+  | 'package_size_and_unit';
+
+export type ProductCsvMapping = Partial<Record<CsvMappingTargetField, CsvMappingFieldDef>>;
+
+export interface ProductCsvMappingResponse {
+  success: boolean;
+  message?: string;
+  data: {
+    project_code: string;
+    // false when this tenant has no mapping of its own and `mapping` below
+    // is just the built-in default shown for reference.
+    is_custom: boolean;
+    mapping: ProductCsvMapping;
+    target_fields?: CsvMappingTargetField[];
+    transforms?: CsvMappingTransform[];
+  };
+}
+
+export async function getProductCsvMapping(): Promise<ProductCsvMappingResponse> {
+  return apiClient.get<ProductCsvMappingResponse>('/api/admin/project-settings/product-csv-mapping');
+}
+
+/** Pass `null` to clear a custom mapping and fall back to the default. */
+export async function updateProductCsvMapping(
+  mapping: ProductCsvMapping | null
+): Promise<ProductCsvMappingResponse> {
+  return apiClient.put<ProductCsvMappingResponse>(
+    '/api/admin/project-settings/product-csv-mapping',
+    { mapping }
+  );
+}

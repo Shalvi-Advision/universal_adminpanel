@@ -1,4 +1,5 @@
 import type { BulkProductCsvUpdateResult } from 'src/types/api';
+import type { ProductCsvMapping } from 'src/services/project-settings';
 
 import { useState, useEffect } from 'react';
 
@@ -16,8 +17,16 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { bulkUpdateProductsCsv } from 'src/services/products';
+import { getProductCsvMapping } from 'src/services/project-settings';
 
 import { Iconify } from 'src/components/iconify';
+
+// Fallback shown only while the tenant's real mapping is still loading (or
+// if that lookup fails) — never relied on afterward, so a custom-mapped
+// tenant momentarily seeing this is harmless.
+const FALLBACK_COLUMNS_HINT =
+  'P_CODE, BARCODE, package_size, BRAND_NAME, BR_CODE, our_price, product_mrp, quantity, store_code_status';
+const FALLBACK_STORE_COLUMN = 'BR_CODE';
 
 // A store admin's own periodic rate/stock re-export — see the backend
 // route's own comment for the exact column set and full sync_mode
@@ -59,6 +68,11 @@ export function BulkUpdateProductsDialog({
   const [result, setResult] = useState<BulkProductCsvUpdateResult | null>(null);
   const [preview, setPreview] = useState<BulkProductCsvUpdateResult | null>(null);
   const [error, setError] = useState('');
+  // This tenant's configured column mapping, only to make the help text and
+  // the store-column hint below accurate for a tenant with a non-default
+  // mapping — the upload itself always goes through the server's own
+  // resolution regardless of whether this fetch succeeds.
+  const [mapping, setMapping] = useState<ProductCsvMapping | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -67,8 +81,19 @@ export function BulkUpdateProductsDialog({
       setResult(null);
       setPreview(null);
       setError('');
+      getProductCsvMapping()
+        .then((res) => setMapping(res.success ? res.data.mapping : null))
+        .catch(() => setMapping(null));
     }
   }, [open]);
+
+  const columnsHint = mapping
+    ? Object.values(mapping)
+        .map((def) => def.column)
+        .filter(Boolean)
+        .join(', ')
+    : FALLBACK_COLUMNS_HINT;
+  const storeColumn = mapping?.store_code?.column || FALLBACK_STORE_COLUMN;
 
   const handleFileSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFile(e.target.files?.[0] ?? null);
@@ -186,9 +211,8 @@ export function BulkUpdateProductsDialog({
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <Typography variant="body2" color="text.secondary">
-            Upload your rate/stock sheet — columns P_CODE, BARCODE, package_size, BRAND_NAME,
-            BR_CODE, our_price, product_mrp, quantity, store_code_status — to refresh price,
-            stock, and active/inactive status for every p_code it mentions.
+            Upload your rate/stock sheet — columns {columnsHint} — to refresh price, stock, and
+            active/inactive status for every p_code it mentions.
           </Typography>
 
           <Alert severity={storeCode ? 'info' : 'warning'}>
@@ -202,7 +226,7 @@ export function BulkUpdateProductsDialog({
                 — store <strong>{storeCode}</strong>.
               </>
             ) : (
-              ' — no store selected, so BR_CODE in the file decides each row\'s store.'
+              ` — no store selected, so ${storeColumn} in the file decides each row's store.`
             )}
           </Alert>
 

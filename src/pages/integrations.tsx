@@ -1,4 +1,10 @@
-import type { IntegrationValues } from 'src/services/project-settings';
+import type {
+  IntegrationValues,
+  ProductCsvMapping,
+  CsvMappingFieldDef,
+  CsvMappingTransform,
+  CsvMappingTargetField,
+} from 'src/services/project-settings';
 
 import { useState, useEffect, useCallback } from 'react';
 
@@ -10,10 +16,14 @@ import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
 import Button from '@mui/material/Button';
+import Select from '@mui/material/Select';
+import MenuItem from '@mui/material/MenuItem';
 import Snackbar from '@mui/material/Snackbar';
 import Container from '@mui/material/Container';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import InputLabel from '@mui/material/InputLabel';
+import FormControl from '@mui/material/FormControl';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import CircularProgress from '@mui/material/CircularProgress';
 
@@ -24,6 +34,8 @@ import {
   revokeErpAccessKey,
   updateIntegrations,
   generateErpAccessKey,
+  getProductCsvMapping,
+  updateProductCsvMapping,
 } from 'src/services/project-settings';
 
 import { Iconify } from 'src/components/iconify';
@@ -55,6 +67,31 @@ const SECRET_FIELDS = [
 
 // ----------------------------------------------------------------------
 
+// Order mirrors MAPPING_TARGET_FIELDS in the backend. p_code and store_code
+// are the two the sync pipeline can't run without at all.
+const CSV_TARGET_FIELDS: { key: CsvMappingTargetField; label: string; required?: boolean }[] = [
+  { key: 'p_code', label: 'Product code', required: true },
+  { key: 'store_code', label: 'Store code', required: true },
+  { key: 'product_name', label: 'Product name' },
+  { key: 'barcode', label: 'Barcode' },
+  { key: 'brand_name', label: 'Brand name' },
+  { key: 'our_price', label: 'Our price' },
+  { key: 'product_mrp', label: 'MRP' },
+  { key: 'store_quantity', label: 'Stock quantity' },
+  { key: 'pcode_status', label: 'Active/inactive status' },
+  { key: 'package_size_and_unit', label: 'Package size + unit' },
+];
+
+const CSV_TRANSFORM_OPTIONS: { value: CsvMappingTransform; label: string }[] = [
+  { value: 'direct', label: 'Direct — use the column as-is' },
+  { value: 'prefix', label: 'Prefix — add a constant in front' },
+  { value: 'split_then_extract', label: 'Split & extract size/unit' },
+];
+
+const EMPTY_CSV_FIELD: CsvMappingFieldDef = { transform: 'direct', column: '' };
+
+// ----------------------------------------------------------------------
+
 export default function Page() {
   const [values, setValues] = useState<Partial<IntegrationValues>>({});
   const [secretsSet, setSecretsSet] = useState<Record<string, boolean>>({});
@@ -68,6 +105,12 @@ export default function Page() {
   const [firebaseFileError, setFirebaseFileError] = useState('');
   // Shown once, right after generating — the server keeps only its hash.
   const [newErpKey, setNewErpKey] = useState('');
+
+  const [csvMappingCustom, setCsvMappingCustom] = useState(false);
+  const [csvMapping, setCsvMapping] = useState<ProductCsvMapping>({});
+  const [csvMappingLoading, setCsvMappingLoading] = useState(true);
+  const [csvMappingSaving, setCsvMappingSaving] = useState(false);
+  const [csvMappingError, setCsvMappingError] = useState('');
 
   const fetchIntegrations = useCallback(async () => {
     try {
@@ -86,9 +129,29 @@ export default function Page() {
     }
   }, []);
 
+  const fetchCsvMapping = useCallback(async () => {
+    try {
+      setCsvMappingLoading(true);
+      setCsvMappingError('');
+      const response = await getProductCsvMapping();
+      if (response.success) {
+        setCsvMappingCustom(response.data.is_custom);
+        // Shown pre-filled either way — when not custom, this is the
+        // built-in default (today's hardcoded columns), editable as the
+        // starting point for a custom one.
+        setCsvMapping(response.data.mapping);
+      }
+    } catch (err: any) {
+      setCsvMappingError(err.message || 'Failed to load product CSV mapping');
+    } finally {
+      setCsvMappingLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     fetchIntegrations();
-  }, [fetchIntegrations]);
+    fetchCsvMapping();
+  }, [fetchIntegrations, fetchCsvMapping]);
 
   const setValue = (key: keyof IntegrationValues) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setValues((prev) => ({ ...prev, [key]: e.target.value.trim() }));
@@ -207,6 +270,55 @@ export default function Page() {
     };
     reader.onerror = () => setFirebaseFileError('Could not read that file');
     reader.readAsText(file);
+  };
+
+  const setCsvField = (field: CsvMappingTargetField, patch: Partial<CsvMappingFieldDef>) =>
+    setCsvMapping((prev) => ({
+      ...prev,
+      [field]: { ...(prev[field] ?? EMPTY_CSV_FIELD), ...patch },
+    }));
+
+  const handleSaveCsvMapping = async () => {
+    try {
+      setCsvMappingSaving(true);
+      setCsvMappingError('');
+
+      if (!csvMappingCustom) {
+        const response = await updateProductCsvMapping(null);
+        if (response.success) {
+          setCsvMappingCustom(false);
+          setCsvMapping(response.data.mapping);
+          setToast('Product CSV mapping cleared — using the default');
+        }
+        return;
+      }
+
+      // Only fields with a column name actually filled in are sent — an
+      // empty row means "not mapped", same as a column missing from the
+      // file today.
+      const payload: ProductCsvMapping = {};
+      for (const { key } of CSV_TARGET_FIELDS) {
+        const def = csvMapping[key];
+        if (def?.column?.trim()) payload[key] = { ...def, column: def.column.trim() };
+      }
+      if (!payload.p_code?.column || !payload.store_code?.column) {
+        setCsvMappingError('Product code and Store code columns are required');
+        return;
+      }
+
+      const response = await updateProductCsvMapping(payload);
+      if (response.success) {
+        setCsvMapping(response.data.mapping);
+        setCsvMappingCustom(response.data.is_custom);
+        setToast('Product CSV mapping saved');
+      } else {
+        setCsvMappingError(response.message || 'Failed to save');
+      }
+    } catch (err: any) {
+      setCsvMappingError(err.message || 'Failed to save product CSV mapping');
+    } finally {
+      setCsvMappingSaving(false);
+    }
   };
 
   if (loading) {
@@ -476,6 +588,123 @@ export default function Page() {
                 onChange={setValue('picker_webhook_url')}
               />
             </Stack>
+          </Card>
+        </Grid>
+
+        <Grid size={{ xs: 12 }}>
+          <Card sx={{ p: 3 }}>
+            <Stack direction="row" alignItems="flex-start" justifyContent="space-between" sx={{ mb: 0.5 }}>
+              <Box>
+                <Typography variant="h6" sx={{ mb: 0.5 }}>
+                  Product CSV Mapping
+                </Typography>
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                  Tells the product-master rate/stock sync (the desktop sync app and the Bulk Update
+                  dialog on the Products page) which column in this tenant&apos;s CSV export feeds each
+                  field. Leave this off to use the default columns (P_CODE, BARCODE, product_name,
+                  BRAND_NAME, BR_CODE, package_size, our_price, product_mrp, quantity,
+                  store_code_status) — only turn it on if this tenant&apos;s ERP export uses different
+                  column names.
+                </Typography>
+              </Box>
+              <Button
+                variant="contained"
+                disabled={csvMappingSaving || csvMappingLoading}
+                onClick={handleSaveCsvMapping}
+                startIcon={csvMappingSaving ? <CircularProgress size={16} /> : undefined}
+              >
+                Save Mapping
+              </Button>
+            </Stack>
+
+            {csvMappingError && (
+              <Alert severity="error" sx={{ my: 2 }} onClose={() => setCsvMappingError('')}>
+                {csvMappingError}
+              </Alert>
+            )}
+
+            <FormControlLabel
+              sx={{ mt: 2 }}
+              control={
+                <Switch
+                  checked={csvMappingCustom}
+                  disabled={csvMappingLoading}
+                  onChange={(e) => setCsvMappingCustom(e.target.checked)}
+                />
+              }
+              label="Use a custom column mapping for this tenant"
+            />
+
+            {csvMappingCustom && (
+              <Stack spacing={2} sx={{ mt: 2 }}>
+                {CSV_TARGET_FIELDS.map(({ key, label, required }) => {
+                  const def = csvMapping[key] ?? EMPTY_CSV_FIELD;
+                  return (
+                    <Stack
+                      key={key}
+                      direction={{ xs: 'column', md: 'row' }}
+                      spacing={1.5}
+                      alignItems={{ md: 'center' }}
+                    >
+                      <Typography variant="body2" sx={{ width: 180, flexShrink: 0 }}>
+                        {label}
+                        {required && (
+                          <Typography component="span" variant="caption" sx={{ color: 'error.main' }}>
+                            {' '}
+                            *
+                          </Typography>
+                        )}
+                      </Typography>
+                      <TextField
+                        size="small"
+                        label="Source column"
+                        placeholder="e.g. item_id"
+                        value={def.column}
+                        onChange={(e) => setCsvField(key, { column: e.target.value })}
+                        sx={{ minWidth: 180 }}
+                      />
+                      <FormControl size="small" sx={{ minWidth: 260 }}>
+                        <InputLabel>Transform</InputLabel>
+                        <Select
+                          label="Transform"
+                          value={def.transform}
+                          onChange={(e) =>
+                            setCsvField(key, { transform: e.target.value as CsvMappingTransform })
+                          }
+                        >
+                          {CSV_TRANSFORM_OPTIONS.map((opt) => (
+                            <MenuItem key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
+                      {def.transform === 'prefix' && (
+                        <TextField
+                          size="small"
+                          label="Prefix"
+                          placeholder="e.g. GRK00"
+                          value={def.prefix ?? ''}
+                          onChange={(e) => setCsvField(key, { prefix: e.target.value })}
+                          sx={{ minWidth: 140 }}
+                        />
+                      )}
+                      {def.transform === 'split_then_extract' && (
+                        <TextField
+                          size="small"
+                          label="Split at"
+                          placeholder="e.g. -"
+                          helperText="Empty = use the whole cell"
+                          value={def.delimiter ?? ''}
+                          onChange={(e) => setCsvField(key, { delimiter: e.target.value })}
+                          sx={{ minWidth: 140 }}
+                        />
+                      )}
+                    </Stack>
+                  );
+                })}
+              </Stack>
+            )}
           </Card>
         </Grid>
       </Grid>
