@@ -86,6 +86,7 @@ const CSV_TRANSFORM_OPTIONS: { value: CsvMappingTransform; label: string }[] = [
   { value: 'direct', label: 'Direct — use the column as-is' },
   { value: 'prefix', label: 'Prefix — add a constant in front' },
   { value: 'split_then_extract', label: 'Split & extract size/unit' },
+  { value: 'strip_leading_zeros', label: 'Strip leading zeros (e.g. 001234 → 1234)' },
 ];
 
 const EMPTY_CSV_FIELD: CsvMappingFieldDef = { transform: 'direct', column: '' };

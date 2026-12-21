@@ -140,7 +140,7 @@ export async function updateSecrets(
 // DEFAULT_CSV_MAPPING / MAPPING_TARGET_FIELDS / MAPPING_TRANSFORMS in the
 // backend's routes/admin/products.js.
 
-export type CsvMappingTransform = 'direct' | 'prefix' | 'split_then_extract';
+export type CsvMappingTransform = 'direct' | 'prefix' | 'split_then_extract' | 'strip_leading_zeros';
 
 export interface CsvMappingFieldDef {
   transform: CsvMappingTransform;
