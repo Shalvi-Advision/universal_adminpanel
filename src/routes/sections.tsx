@@ -19,6 +19,7 @@ import { lazyWithRetry } from 'src/utils/lazy-with-retry';
 
 import { AuthLayout } from 'src/layouts/auth';
 import { DashboardLayout } from 'src/layouts/dashboard';
+import { RetailOnly } from 'src/pages/food/components/food-common';
 
 // ----------------------------------------------------------------------
 
@@ -38,6 +39,10 @@ export const EcommerceSubcategoriesPage = lazyWithRetry(
   () => import('src/pages/ecommerce/subcategories')
 );
 export const EcommerceProductsPage = lazyWithRetry(() => import('src/pages/ecommerce/products'));
+export const FoodMenuItemsPage = lazyWithRetry(() => import('src/pages/food/menu-items'));
+export const FoodMenuCategoriesPage = lazyWithRetry(() => import('src/pages/food/menu-categories'));
+export const FoodAddonGroupsPage = lazyWithRetry(() => import('src/pages/food/addon-groups'));
+export const FoodCuisinesPage = lazyWithRetry(() => import('src/pages/food/cuisines'));
 export const OutletPincodesPage = lazyWithRetry(() => import('src/pages/outlet/pincodes'));
 export const OutletStoresPage = lazyWithRetry(() => import('src/pages/outlet/stores'));
 export const OutletPaymentModesPage = lazyWithRetry(() => import('src/pages/outlet/payment-modes'));
@@ -221,7 +226,9 @@ export const routesSection: RouteObject[] = [
         path: 'ecommerce/departments',
         element: (
           <PermissionGuard section="ecommerce">
-            <EcommerceDepartmentsPage />
+            <RetailOnly>
+              <EcommerceDepartmentsPage />
+            </RetailOnly>
           </PermissionGuard>
         ),
       },
@@ -229,7 +236,9 @@ export const routesSection: RouteObject[] = [
         path: 'ecommerce/categories',
         element: (
           <PermissionGuard section="ecommerce">
-            <EcommerceCategoriesPage />
+            <RetailOnly>
+              <EcommerceCategoriesPage />
+            </RetailOnly>
           </PermissionGuard>
         ),
       },
@@ -237,7 +246,9 @@ export const routesSection: RouteObject[] = [
         path: 'ecommerce/subcategories',
         element: (
           <PermissionGuard section="ecommerce">
-            <EcommerceSubcategoriesPage />
+            <RetailOnly>
+              <EcommerceSubcategoriesPage />
+            </RetailOnly>
           </PermissionGuard>
         ),
       },
@@ -245,7 +256,41 @@ export const routesSection: RouteObject[] = [
         path: 'ecommerce/products',
         element: (
           <PermissionGuard section="ecommerce">
-            <EcommerceProductsPage />
+            <RetailOnly>
+              <EcommerceProductsPage />
+            </RetailOnly>
+          </PermissionGuard>
+        ),
+      },
+      {
+        path: 'food/menu-items',
+        element: (
+          <PermissionGuard section="food">
+            <FoodMenuItemsPage />
+          </PermissionGuard>
+        ),
+      },
+      {
+        path: 'food/menu-categories',
+        element: (
+          <PermissionGuard section="food">
+            <FoodMenuCategoriesPage />
+          </PermissionGuard>
+        ),
+      },
+      {
+        path: 'food/addon-groups',
+        element: (
+          <PermissionGuard section="food">
+            <FoodAddonGroupsPage />
+          </PermissionGuard>
+        ),
+      },
+      {
+        path: 'food/cuisines',
+        element: (
+          <PermissionGuard section="food">
+            <FoodCuisinesPage />
           </PermissionGuard>
         ),
       },

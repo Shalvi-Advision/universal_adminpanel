@@ -7,6 +7,7 @@ import { usePathname } from 'src/routes/hooks';
 import { ThemeProvider } from 'src/theme/theme-provider';
 import { StoreCodeProvider } from 'src/contexts/store-code-context';
 import { PermissionsProvider } from 'src/contexts/permissions-context';
+import { BusinessTypeProvider } from 'src/contexts/business-type-context';
 import { useProject, ProjectProvider } from 'src/contexts/project-context';
 
 // ----------------------------------------------------------------------
@@ -36,7 +37,9 @@ function ProjectScopedContent({ children }: AppProps) {
 
   return (
     <PermissionsProvider key={projectCode}>
-      <StoreCodeProvider>{children}</StoreCodeProvider>
+      <BusinessTypeProvider>
+        <StoreCodeProvider>{children}</StoreCodeProvider>
+      </BusinessTypeProvider>
     </PermissionsProvider>
   );
 }

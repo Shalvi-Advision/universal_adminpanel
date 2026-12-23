@@ -13,7 +13,8 @@ export type PermissionSection =
   | 'reports'
   | 'loyalty'
   | 'promoPage'
-  | 'paymentRecovery';
+  | 'paymentRecovery'
+  | 'food';
 
 export type SectionPermissions = {
   view?: boolean;

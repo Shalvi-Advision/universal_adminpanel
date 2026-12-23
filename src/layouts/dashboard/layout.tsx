@@ -9,6 +9,7 @@ import Alert from '@mui/material/Alert';
 import { useTheme } from '@mui/material/styles';
 
 import { usePermissions } from 'src/contexts/permissions-context';
+import { useBusinessType } from 'src/contexts/business-type-context';
 
 import { NavMobile, NavDesktop } from './nav';
 import { layoutClasses } from '../core/classes';
@@ -51,6 +52,7 @@ export function DashboardLayout({
 }: DashboardLayoutProps) {
   const theme = useTheme();
   const { canAccessSection, canAccessReport, isSuperAdmin, hasImageCdnAccess } = usePermissions();
+  const { hasFood, hasRetail } = useBusinessType();
 
   const filteredNavData = useMemo(() => {
     // Recursive: a superAdminOnly or permission-gated entry nested under a
@@ -59,6 +61,10 @@ export function DashboardLayout({
     const filter = (items: typeof navData): typeof navData =>
       items
         .filter((item) => {
+          // Ecommerce for grocery clients, Food for restaurant clients
+          // (both for hybrid). Hidden while the client's type loads.
+          if (item.vertical === 'retail' && !hasRetail) return false;
+          if (item.vertical === 'food' && !hasFood) return false;
           if (item.superAdminOnly) return isSuperAdmin;
           if (item.imageCdnAccessOnly) return hasImageCdnAccess;
           // Per-report gate (Reports section children) — checked before the
@@ -71,7 +77,7 @@ export function DashboardLayout({
         .map((item) => (item.children ? { ...item, children: filter(item.children) } : item));
 
     return filter(navData);
-  }, [canAccessSection, canAccessReport, isSuperAdmin, hasImageCdnAccess]);
+  }, [canAccessSection, canAccessReport, isSuperAdmin, hasImageCdnAccess, hasFood, hasRetail]);
 
   const { value: open, onFalse: onClose, onTrue: onOpen } = useBoolean();
 

@@ -214,7 +214,7 @@ export function NavContent({ data, slots, sx }: NavSharedProps) {
               }}
             >
               {/* Show store code selector for Ecommerce section */}
-              {item.title === 'Ecommerce' && <StoreCodeSelector />}
+              {(item.title === 'Ecommerce' || item.title === 'Food') && <StoreCodeSelector />}
               {renderItems(item.children, depth + 1)}
             </Box>
           )}

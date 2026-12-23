@@ -23,6 +23,10 @@ export type NavItem = {
   // the parent's permissionSection — lets a superadmin show/hide individual
   // reports under the Reports section, one child at a time.
   reportKey?: string;
+  // Which side of the business the entry belongs to (see
+  // business-type-context.tsx): 'retail' entries are hidden for food-only
+  // clients, 'food' entries are shown only for food and hybrid clients.
+  vertical?: 'retail' | 'food';
 };
 
 export const navData: NavItem[] = [
@@ -171,6 +175,7 @@ export const navData: NavItem[] = [
     path: '/ecommerce/departments',
     icon: icon('ic-cart'),
     permissionSection: 'ecommerce',
+    vertical: 'retail',
     children: [
       {
         title: 'Departments',
@@ -191,6 +196,35 @@ export const navData: NavItem[] = [
         title: 'Products',
         path: '/ecommerce/products',
         icon: iconify('solar:box-bold-duotone'),
+      },
+    ],
+  },
+  {
+    title: 'Food',
+    path: '/food/menu-items',
+    icon: iconify('solar:chef-hat-bold-duotone'),
+    permissionSection: 'food',
+    vertical: 'food',
+    children: [
+      {
+        title: 'Menu Items',
+        path: '/food/menu-items',
+        icon: iconify('solar:dish-bold-duotone'),
+      },
+      {
+        title: 'Menu Categories',
+        path: '/food/menu-categories',
+        icon: iconify('solar:folder-bold-duotone'),
+      },
+      {
+        title: 'Add-on Groups',
+        path: '/food/addon-groups',
+        icon: iconify('solar:layers-bold-duotone'),
+      },
+      {
+        title: 'Cuisines',
+        path: '/food/cuisines',
+        icon: iconify('solar:global-bold-duotone'),
       },
     ],
   },
