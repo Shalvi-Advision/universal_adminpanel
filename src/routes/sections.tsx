@@ -43,6 +43,10 @@ export const FoodMenuItemsPage = lazyWithRetry(() => import('src/pages/food/menu
 export const FoodMenuCategoriesPage = lazyWithRetry(() => import('src/pages/food/menu-categories'));
 export const FoodAddonGroupsPage = lazyWithRetry(() => import('src/pages/food/addon-groups'));
 export const FoodCuisinesPage = lazyWithRetry(() => import('src/pages/food/cuisines'));
+export const FoodTablesPage = lazyWithRetry(() => import('src/pages/food/tables'));
+export const FoodTableBookingsPage = lazyWithRetry(() => import('src/pages/food/table-bookings'));
+export const FoodBanquetHallsPage = lazyWithRetry(() => import('src/pages/food/banquet-halls'));
+export const FoodBanquetBookingsPage = lazyWithRetry(() => import('src/pages/food/banquet-bookings'));
 export const OutletPincodesPage = lazyWithRetry(() => import('src/pages/outlet/pincodes'));
 export const OutletStoresPage = lazyWithRetry(() => import('src/pages/outlet/stores'));
 export const OutletPaymentModesPage = lazyWithRetry(() => import('src/pages/outlet/payment-modes'));
@@ -291,6 +295,38 @@ export const routesSection: RouteObject[] = [
         element: (
           <PermissionGuard section="food">
             <FoodCuisinesPage />
+          </PermissionGuard>
+        ),
+      },
+      {
+        path: 'food/tables',
+        element: (
+          <PermissionGuard section="food">
+            <FoodTablesPage />
+          </PermissionGuard>
+        ),
+      },
+      {
+        path: 'food/table-bookings',
+        element: (
+          <PermissionGuard section="food">
+            <FoodTableBookingsPage />
+          </PermissionGuard>
+        ),
+      },
+      {
+        path: 'food/banquet-halls',
+        element: (
+          <PermissionGuard section="food">
+            <FoodBanquetHallsPage />
+          </PermissionGuard>
+        ),
+      },
+      {
+        path: 'food/banquet-bookings',
+        element: (
+          <PermissionGuard section="food">
+            <FoodBanquetBookingsPage />
           </PermissionGuard>
         ),
       },

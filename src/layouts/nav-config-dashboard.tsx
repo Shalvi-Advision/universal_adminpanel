@@ -226,6 +226,26 @@ export const navData: NavItem[] = [
         path: '/food/cuisines',
         icon: iconify('solar:global-bold-duotone'),
       },
+      {
+        title: 'Tables',
+        path: '/food/tables',
+        icon: iconify('solar:armchair-2-bold-duotone'),
+      },
+      {
+        title: 'Table Bookings',
+        path: '/food/table-bookings',
+        icon: iconify('solar:calendar-mark-bold-duotone'),
+      },
+      {
+        title: 'Banquet Halls',
+        path: '/food/banquet-halls',
+        icon: iconify('solar:buildings-2-bold-duotone'),
+      },
+      {
+        title: 'Banquet Bookings',
+        path: '/food/banquet-bookings',
+        icon: iconify('solar:calendar-bold-duotone'),
+      },
     ],
   },
   {
